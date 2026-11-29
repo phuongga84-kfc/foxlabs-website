@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { ClassesModule } from './classes/classes.module';
 import { StudentsModule } from './students/students.module';
 import { AccountsModule } from './accounts/accounts.module';
+import { FundsModule } from './funds/funds.module';
 
 @Module({
   imports: [
@@ -15,7 +16,7 @@ import { AccountsModule } from './accounts/accounts.module';
       return { uri, dbName: process.env.MONGODB_DATABASE || 'foxlabs', ...auth };
     } }),
     DatabaseModule,
-    AuthModule, ClassesModule, StudentsModule, AccountsModule,
+    AuthModule, ClassesModule, StudentsModule, AccountsModule, FundsModule,
   ],
 })
 export class AppModule {}

@@ -1,4 +1,4 @@
-const base = import.meta.env.VITE_API_URL || "https://api-phuongga84.vercel.app/api";
+const base = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 export function api<T>(
   path: string,
   token?: string | null,

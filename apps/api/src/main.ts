@@ -15,7 +15,9 @@ async function bootstrap() {
     next();
   });
   app.enableCors({
-    origin: process.env.WEB_ORIGIN?.split(",") ?? "https://web-eight-nu-44.vercel.app",
+    origin:
+      process.env.WEB_ORIGIN?.split(",") ??
+      "localhost:5173",
     credentials: false,
   });
   app.useGlobalPipes(

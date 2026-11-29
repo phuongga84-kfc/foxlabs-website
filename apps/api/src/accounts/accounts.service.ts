@@ -6,7 +6,7 @@ import { ClassRoom, ClassDocument } from '../schemas/class.schema';
 @Injectable()
 export class AccountsService {
   constructor(@InjectModel(User.name) private users: Model<UserDocument>, @InjectModel(ClassRoom.name) private classes: Model<ClassDocument>) {}
-  async listBcs() { return (await this.users.find({ role: 'BCS' }).select('username email').sort({ username: 1 }).lean()).map(user => ({ id: String(user._id), username: user.username, email: user.email })); }
+  async listBcs() { return (await this.users.find({ role: 'BCS' }).select('fullName username email').sort({ username: 1 }).lean()).map(user => ({ id: String(user._id), fullName: (user as any).fullName || user.username, username: user.username, email: user.email })); }
   async removeBcs(id: string) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Không tìm thấy tài khoản BCS.');
     const result = await this.users.deleteOne({ _id: id, role: 'BCS' });

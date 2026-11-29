@@ -24,4 +24,6 @@ BCS tự đăng ký từ màn hình đăng nhập. File mẫu Excel `.xlsx` tả
 
 ## API
 
-API dùng tiền tố `/api`. Nhóm endpoint gồm `/auth`, `/classes`, `/classes/:classId/students` và `/admin/accounts/bcs`. Request cần gửi JWT bằng header `Authorization: Bearer <token>`, ngoại trừ đăng ký và đăng nhập.
+API dùng tiền tố `/api`. Nhóm endpoint gồm `/auth`, `/classes`, `/classes/:classId/students`, `/classes/:classId/funds`, `/funds/:fundId/transactions`, `/funds/:fundId/rounds`, `/funds/:fundId/dashboard`, `/funds/:fundId/export` và `/admin/accounts/bcs`. Request cần gửi JWT bằng header `Authorization: Bearer <token>`, ngoại trừ đăng ký và đăng nhập.
+
+Tài khoản BCS mới cần cung cấp họ tên. Dữ liệu quỹ dùng MongoDB database `foxlabs`, trong các collection `funds`, `fund_transactions`, `fund_rounds` và `fund_payments`. Đánh dấu một khoản đóng là đã nộp sẽ tạo giao dịch thu được liên kết với khoản đó; bỏ đánh dấu sẽ gỡ giao dịch được tạo tự động. File Excel xuất từ quỹ có ba trang tính: Giao dịch, Đợt đóng quỹ và Dashboard.
