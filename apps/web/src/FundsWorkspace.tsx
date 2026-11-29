@@ -20,6 +20,8 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
   const [sortBy, setSortBy] = useState('occurredAt');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [loading, setLoading] = useState(false);
+  const [fundsLoading, setFundsLoading] = useState(false);
+  const [pendingAction, setPendingAction] = useState('');
   const currentClass = classes.find(item => item._id === selectedClassId);
   const currentFund = funds.find(item => item._id === fundId);
   const activeRound = rounds.find(item => item._id === activeRoundId) || rounds[0];
@@ -35,11 +37,12 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
   useEffect(() => {
     let alive = true;
     if (!selectedClassId) { setFunds([]); setFundId(''); return; }
+    setFundsLoading(true);
     api<Fund[]>(`/classes/${selectedClassId}/funds`, token).then(items => {
       if (!alive) return;
       setFunds(items);
       setFundId(previous => items.some(item => item._id === previous) ? previous : items[0]?._id || '');
-    }).catch(onError);
+    }).catch(onError).finally(() => { if (alive) setFundsLoading(false); });
     return () => { alive = false; };
   }, [selectedClassId, token]);
 
@@ -81,11 +84,12 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
   }
   async function deleteFund() {
     if (!currentFund || !window.confirm(`Xóa quỹ “${currentFund.name}” cùng toàn bộ giao dịch và các đợt đóng?`)) return;
+    setPendingAction('delete-fund');
     try {
       await api(`/funds/${currentFund._id}`, token, { method: 'DELETE' });
       const remaining = funds.filter(item => item._id !== currentFund._id);
       setFunds(remaining); setFundId(remaining[0]?._id || ''); onNotice('Đã xóa quỹ và dữ liệu liên quan.');
-    } catch (error) { onError(error); }
+    } catch (error) { onError(error); } finally { setPendingAction(''); }
   }
   async function saveTransaction(data: Record<string, FormDataEntryValue>) {
     if (!currentFund) return;
@@ -102,11 +106,12 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
     } catch (error) { onError(error); }
   }
   async function setPaid(paymentId: string, paid: boolean) {
-    if (!currentFund || !activeRound) return;
+    if (!currentFund || !activeRound || pendingAction) return;
+    setPendingAction(paymentId);
     try {
       await api(`/funds/${currentFund._id}/rounds/${activeRound._id}/payments/${paymentId}`, token, { method: 'POST', body: JSON.stringify({ paid }) });
       await refresh();
-    } catch (error) { onError(error); }
+    } catch (error) { onError(error); } finally { setPendingAction(''); }
   }
   async function refresh() {
     if (!currentFund) return;
@@ -125,7 +130,8 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
     } catch (error) { onError(error); }
   }
   async function exportWorkbook() {
-    if (!currentFund) return;
+    if (!currentFund || pendingAction) return;
+    setPendingAction('export');
     const query = new URLSearchParams();
     if (from) query.set('from', from);
     if (to) query.set('to', to);
@@ -134,7 +140,7 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
       const blob = await api<Blob>(`/funds/${currentFund._id}/export?${query}`, token);
       const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
       anchor.href = url; anchor.download = `foxlabs-quy-${currentFund.name.replace(/[^a-z0-9_-]+/gi, '-')}.xlsx`; anchor.click(); URL.revokeObjectURL(url);
-    } catch (error) { onError(error); }
+    } catch (error) { onError(error); } finally { setPendingAction(''); }
   }
 
   return <section className="fund-workspace">
@@ -142,12 +148,12 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
       <div className="section-head"><div><div className="eyebrow">DANH SÁCH LỚP</div><h2>Lớp học</h2></div></div>
       <div className="class-list">{classes.map(item => <button key={item._id} className={`class-item ${selectedClassId === item._id ? 'selected' : ''}`} onClick={() => selectClass(item._id)}><span className="class-avatar">{item.name.slice(0, 1).toUpperCase()}</span><span className="class-copy"><b>{item.name}</b><small>{item.studentCount} sinh viên</small></span><ChevronDown size={15} className="class-chevron"/></button>)}</div>
       <div className="fund-list-head"><b>Quỹ của lớp</b><button className="icon-button solid" aria-label="Tạo quỹ" title="Tạo quỹ" disabled={!selectedClassId} onClick={() => setModal('fund')}><Plus size={17}/></button></div>
-      {funds.length ? <div className="fund-list">{funds.map(item => <button key={item._id} className={`fund-item ${fundId === item._id ? 'selected' : ''}`} onClick={() => selectFund(item._id)}><HandCoins size={16}/><span>{item.name}</span></button>)}</div> : <p className="funds-empty">{currentClass ? 'Lớp này chưa có quỹ.' : 'Chọn lớp để xem quỹ.'}</p>}
+      {fundsLoading ? <div className="loading-state compact"><span className="loading-spinner"/><span>Đang tải danh sách quỹ…</span></div> : funds.length ? <div className="fund-list">{funds.map(item => <button key={item._id} className={`fund-item ${fundId === item._id ? 'selected' : ''}`} onClick={() => selectFund(item._id)}><HandCoins size={16}/><span>{item.name}</span></button>)}</div> : <p className="funds-empty">{currentClass ? 'Lớp này chưa có quỹ.' : 'Chọn lớp để xem quỹ.'}</p>}
     </aside>
 
     <section className="fund-detail panel">
       {currentFund ? <>
-        <header className="fund-detail-head"><div><div className="eyebrow">{currentClass?.name || 'QUỸ LỚP'} · QUỸ</div><h2>{currentFund.name}</h2></div><div className="fund-head-actions"><button className="button outline" onClick={() => void exportWorkbook()}><ArrowDownToLine size={15}/> Xuất Excel</button><button className="icon-button danger-icon" aria-label="Xóa quỹ" title="Xóa quỹ" onClick={() => void deleteFund()}><Trash2 size={16}/></button></div></header>
+        <header className="fund-detail-head"><div><div className="eyebrow">{currentClass?.name || 'QUỸ LỚP'} · QUỸ</div><h2>{currentFund.name}</h2></div><div className="fund-head-actions"><button className="button outline" disabled={Boolean(pendingAction)} onClick={() => void exportWorkbook()}>{pendingAction === 'export' && <span className="loading-spinner"/>}{pendingAction === 'export' ? 'Đang xuất…' : <><ArrowDownToLine size={15}/> Xuất Excel</>}</button><button className="icon-button danger-icon" aria-label="Xóa quỹ" title="Xóa quỹ" disabled={Boolean(pendingAction)} onClick={() => void deleteFund()}>{pendingAction === 'delete-fund' ? <span className="loading-spinner"/> : <Trash2 size={16}/>}</button></div></header>
         <nav className="fund-tabs"><button className={tab === 'transactions' ? 'active' : ''} onClick={() => setTab('transactions')}><Receipt size={16}/>Giao dịch</button><button className={tab === 'rounds' ? 'active' : ''} onClick={() => setTab('rounds')}><Users size={16}/>Đợt đóng quỹ</button><button className={tab === 'dashboard' ? 'active' : ''} onClick={() => setTab('dashboard')}><LayoutDashboard size={16}/>Dashboard</button></nav>
         {tab === 'transactions' && <div className="fund-tab-body">
           <div className="fund-toolbar"><div className="date-filters"><label>Từ ngày<input type="date" value={from} onChange={event => setFrom(event.target.value)}/></label><label>Đến ngày<input type="date" value={to} onChange={event => setTo(event.target.value)}/></label></div><button className="button primary" onClick={() => setModal('transaction')}><Plus size={15}/> Ghi giao dịch</button></div>
@@ -157,7 +163,7 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
           <div className="fund-section-toolbar"><div><b>Các đợt đóng quỹ</b><small>{rounds.length} đợt</small></div><button className="button primary" onClick={() => setModal('round')}><Plus size={15}/> Tạo đợt</button></div>
           {rounds.length ? <><div className="round-picker">{rounds.map(round => <button key={round._id} className={`round-chip ${activeRound?._id === round._id ? 'selected' : ''}`} onClick={() => setActiveRoundId(round._id)}><b>{round.name}</b><small>{round.paidCount}/{round.paymentCount} đã đóng · {formatMoney(round.amount)} ₫/người</small></button>)}</div>
             {activeRound && <><div className="round-summary"><div><span>Mức đóng</span><b>{formatMoney(activeRound.amount)} ₫</b></div><div><span>Đã đóng</span><b>{activeRound.paidCount} / {activeRound.paymentCount}</b></div><div><span>Tiến độ</span><b>{activeRound.paymentCount ? Math.round(activeRound.paidCount / activeRound.paymentCount * 100) : 0}%</b></div></div>
-              <div className="table-wrap fund-table-wrap"><table><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>Trạng thái</th><th>Ngày đóng</th><th className="actions-col">Cập nhật</th></tr></thead><tbody>{activeRound.payments.map(payment => <tr key={payment._id}><td>{payment.studentCode}</td><td>{payment.studentName}</td><td><span className={`payment-status ${payment.paid ? 'paid' : 'unpaid'}`}>{payment.paid ? 'Đã đóng' : 'Chưa đóng'}</span></td><td>{payment.paidAt ? formatDateTime(payment.paidAt) : '—'}</td><td className="actions-col"><button className={`button payment-action ${payment.paid ? 'outline payment-action-reopen' : 'primary'}`} onClick={() => void setPaid(payment._id, !payment.paid)}>{payment.paid ? 'Đánh dấu chưa đóng' : 'Đánh dấu đã đóng'}</button></td></tr>)}</tbody></table>{!activeRound.payments.length && <div className="fund-empty">Lớp chưa có sinh viên tại thời điểm tạo đợt.</div>}</div></>}
+              <div className="table-wrap fund-table-wrap"><table><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>Trạng thái</th><th>Ngày đóng</th><th className="actions-col">Cập nhật</th></tr></thead><tbody>{activeRound.payments.map(payment => <tr key={payment._id}><td>{payment.studentCode}</td><td>{payment.studentName}</td><td><span className={`payment-status ${payment.paid ? 'paid' : 'unpaid'}`}>{payment.paid ? 'Đã đóng' : 'Chưa đóng'}</span></td><td>{payment.paidAt ? formatDateTime(payment.paidAt) : '—'}</td><td className="actions-col"><button className={`button payment-action ${payment.paid ? 'outline payment-action-reopen' : 'primary'}`} disabled={Boolean(pendingAction)} onClick={() => void setPaid(payment._id, !payment.paid)}>{pendingAction === payment._id && <span className="loading-spinner"/>}{pendingAction === payment._id ? 'Đang cập nhật…' : payment.paid ? 'Đánh dấu chưa đóng' : 'Đánh dấu đã đóng'}</button></td></tr>)}</tbody></table>{!activeRound.payments.length && <div className="fund-empty">Lớp chưa có sinh viên tại thời điểm tạo đợt.</div>}</div></>}
           </> : <div className="fund-empty large"><div className="empty-icon"><Users size={21}/></div><b>Chưa có đợt đóng quỹ</b><p>Tạo đợt đầu tiên để theo dõi số tiền từng sinh viên cần đóng.</p></div>}
         </div>}
         {tab === 'dashboard' && <div className="fund-tab-body">
@@ -170,13 +176,14 @@ export default function FundsWorkspace({ classes, selectedClassId, onSelectClass
 }
 
 function FundDialog({ kind, onClose, onSubmit }: { kind: 'fund' | 'round' | 'transaction'; onClose: () => void; onSubmit: (data: Record<string, FormDataEntryValue>) => void }) {
+  const [loading, setLoading] = useState(false);
   const titles = { fund: 'Tạo quỹ mới', round: 'Tạo đợt đóng quỹ', transaction: 'Ghi giao dịch' };
-  function submit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); onSubmit(Object.fromEntries(new FormData(event.currentTarget))); }
-  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}><section className="dialog" role="dialog" aria-modal="true"><header><div><div className="eyebrow">FOX NEXUS · QUỸ LỚP</div><h2>{titles[kind]}</h2></div><button className="icon-button" onClick={onClose} aria-label="Đóng"><X size={18}/></button></header><form className="dialog-form" onSubmit={submit}>
+  async function submit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); if (loading) return; setLoading(true); try { await onSubmit(Object.fromEntries(new FormData(event.currentTarget))); } finally { setLoading(false); } }
+  return <div className="modal-backdrop" onMouseDown={event => !loading && event.target === event.currentTarget && onClose()}><section className="dialog" role="dialog" aria-modal="true"><header><div><div className="eyebrow">FOX NEXUS · QUỸ LỚP</div><h2>{titles[kind]}</h2></div><button className="icon-button" onClick={onClose} aria-label="Đóng" disabled={loading}><X size={18}/></button></header><form className="dialog-form" onSubmit={submit}>
     {kind === 'fund' && <label>Tên quỹ<input autoFocus name="name" required maxLength={100} placeholder="Ví dụ: Quỹ lớp, Quỹ hoạt động"/></label>}
     {kind === 'round' && <><label>Tên đợt đóng<input autoFocus name="name" required maxLength={120} placeholder="Ví dụ: Đợt đóng quỹ học kỳ I"/></label><label className="spaced-label">Số tiền mỗi sinh viên<input name="amount" type="number" min="1" step="1" required placeholder="50000"/></label><p className="form-hint">Danh sách áp dụng là sinh viên đang có trong lớp tại thời điểm tạo đợt.</p></>}
     {kind === 'transaction' && <><label>Loại giao dịch<select autoFocus name="type" defaultValue="INCOME"><option value="INCOME">Thu</option><option value="EXPENSE">Chi</option></select></label><label className="spaced-label">Số tiền<input name="amount" type="number" min="1" step="1" required placeholder="50000"/></label><label className="spaced-label">Nội dung<input name="description" required maxLength={250} placeholder="Mô tả khoản thu hoặc chi"/></label><label className="spaced-label">Ngày và giờ thực hiện<input name="occurredAt" type="datetime-local" required defaultValue={nowLocalDateTime()}/></label><p className="form-hint">Ngày và giờ được điền sẵn theo thời điểm hiện tại. Người ghi nhận cũng được lưu là người duyệt giao dịch.</p></>}
-    <div className="dialog-actions"><button className="button primary" type="submit">{kind === 'fund' ? 'Tạo quỹ' : kind === 'round' ? 'Tạo đợt' : 'Lưu giao dịch'}</button></div>
+    <div className="dialog-actions"><button className="button primary" type="submit" disabled={loading}>{loading && <span className="loading-spinner"/>}{loading ? kind === 'fund' ? 'Đang tạo quỹ…' : kind === 'round' ? 'Đang tạo đợt…' : 'Đang lưu…' : kind === 'fund' ? 'Tạo quỹ' : kind === 'round' ? 'Tạo đợt' : 'Lưu giao dịch'}</button></div>
   </form></section></div>;
 }
 
