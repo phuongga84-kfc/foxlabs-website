@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, BookOpen, Check, ChevronDown, CircleHelp, FileSpreadsheet, HandCoins, LogOut, Moon, Plus, Search, Settings, ShieldCheck, SlidersHorizontal, Sun, Trash2, Users, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, BookOpen, Check, ChevronDown, CircleHelp, ExternalLink, FileSpreadsheet, HandCoins, LogOut, Moon, Plus, Search, Settings, ShieldCheck, SlidersHorizontal, Sun, Trash2, Users, X } from 'lucide-react';
 import { BrowserRouter, Link, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { api, API_BASE } from './api';
 import { Classroom, fields, Student, User } from './types';
@@ -75,7 +75,7 @@ function AppContent() {
       <Link className={`side-link ${isFundPage ? 'active' : ''}`} title="Quỹ lớp" to="/quylop"><HandCoins size={17}/> Quỹ lớp</Link>
       {isAdmin && <Link className={`side-link ${isAdminPage ? 'active' : ''}`} to="/admin"><Users size={17}/> Tài khoản BCS</Link>}
       <div className="sidebar-spacer" />
-      <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Cần trợ giúp?</b><p>Quản lý lớp học và danh sách của bạn thật đơn giản.</p></div>
+      <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Cần trợ giúp?</b><p>Quản lý lớp học và danh sách của bạn thật đơn giản.</p><a className="button outline discord-invite-link" href="https://discord.gg/gYTGNYcysE" target="_blank" rel="noopener noreferrer">Tham gia Discord <ExternalLink size={14}/></a></div>
       <Link className="profile-button" to="/account"><span className="avatar">{(session.user.fullName || session.user.username).slice(0,1).toUpperCase()}</span><span className="profile-copy"><b>{session.user.fullName || session.user.username}</b><small>Cài đặt tài khoản</small></span><Settings size={16}/></Link>
       <button className="logout-button" onClick={() => { setAuth(null); navigate('/login', { replace: true }); }}><LogOut size={16}/> Đăng xuất</button>
     </aside>

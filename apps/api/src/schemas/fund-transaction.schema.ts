@@ -3,6 +3,7 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type FundTransactionDocument = HydratedDocument<FundTransaction>;
 export type FundTransactionType = 'INCOME' | 'EXPENSE';
+export type FundTransactionActorSource = 'WEBSITE' | 'FOXAI';
 
 @Schema({ timestamps: true, collection: 'fund_transactions' })
 export class FundTransaction {
@@ -12,9 +13,12 @@ export class FundTransaction {
   @Prop({ required: true, min: 0.01 }) amount: number;
   @Prop({ required: true, trim: true, maxlength: 250 }) description: string;
   @Prop({ required: true, index: true }) occurredAt: Date;
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true }) actorId: Types.ObjectId;
+  // FoxAI authors are Discord accounts and do not have website User ObjectIds.
+  @Prop({ type: Types.ObjectId, ref: 'User' }) actorId?: Types.ObjectId;
   @Prop({ required: true, trim: true, maxlength: 160 }) actorName: string;
   @Prop({ required: true, trim: true, maxlength: 160 }) approverName: string;
+  @Prop({ required: true, enum: ['WEBSITE', 'FOXAI'], default: 'WEBSITE' }) actorSource: FundTransactionActorSource;
+  @Prop({ trim: true, maxlength: 32 }) externalActorId?: string;
   @Prop({ type: Types.ObjectId, ref: 'FundPayment' }) sourcePaymentId?: Types.ObjectId;
 }
 export const FundTransactionSchema = SchemaFactory.createForClass(FundTransaction);
