@@ -14,6 +14,12 @@ export class CreateRoundDto {
   @IsString() @Length(1, 120) @Matches(/\S/) name: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(1000000000000) amount: number;
 }
+export class UpdateTransactionDto extends CreateTransactionDto {
+  @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) revision: number;
+}
+export class DeleteTransactionDto {
+  @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) revision: number;
+}
 export class UpdatePaymentDto {
   @IsBoolean() paid: boolean;
 }

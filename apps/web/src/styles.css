@@ -24,3 +24,12 @@ html[data-theme="dark"]{--shadow:0 10px 34px rgba(0,0,0,.24)}html[data-theme="da
 .class-item.selected .class-avatar{background:#FDEBED;color:#E63946}html[data-theme="dark"] .class-item.selected .class-avatar{background:#3A252B;color:#FF737D}
 html[data-theme="dark"] tbody tr:hover{background:#293548;color:#F9FAFB}html[data-theme="dark"] tbody tr:hover td{background:transparent;color:#F9FAFB}html[data-theme="dark"] tbody tr:hover .row-action{color:#FF9AA1}html[data-theme="dark"] tbody tr:hover .row-action.remove{color:#FFB4B4}
 .discord-invite-link{width:100%;margin-top:11px;text-decoration:none;justify-content:space-between}
+.transaction-actions { display: inline-flex; gap: 6px; }
+.transaction-history { display: grid; gap: 10px; }
+.transaction-history-item { border: 1px solid var(--fox-border); border-radius: 8px; padding: 12px; }
+.transaction-history-item header { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; margin-bottom: 10px; }
+.transaction-history-item header span, .transaction-history-values b { color: var(--fox-text-secondary); }
+.transaction-history-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.transaction-history-values > div { display: grid; gap: 4px; padding: 8px; background: var(--fox-bg-secondary); border-radius: 6px; overflow-wrap: anywhere; }
+.transaction-history-pages { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 12px; }
+.transaction-form-error { color: var(--fox-text); border-left: 3px solid var(--fox-primary); padding-left: 8px; margin-top: 10px; }

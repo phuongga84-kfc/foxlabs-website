@@ -5,6 +5,18 @@ export type FundTransactionDocument = HydratedDocument<FundTransaction>;
 export type FundTransactionType = 'INCOME' | 'EXPENSE';
 export type FundTransactionActorSource = 'WEBSITE' | 'FOXAI';
 
+export type TransactionSnapshot = Pick<FundTransaction, 'type' | 'amount' | 'description' | 'occurredAt' | 'actorName' | 'approverName' | 'sourcePaymentId'>;
+
+export type TransactionChange = {
+  _id: Types.ObjectId;
+  action: 'EDIT' | 'DELETE' | 'PAYMENT_REOPEN';
+  changedAt: Date;
+  changedBy: Types.ObjectId;
+  changedByName: string;
+  before: TransactionSnapshot;
+  after?: TransactionSnapshot;
+};
+
 @Schema({ timestamps: true, collection: 'fund_transactions' })
 export class FundTransaction {
   @Prop({ type: Types.ObjectId, ref: 'Fund', required: true, index: true }) fundId: Types.ObjectId;
@@ -20,6 +32,9 @@ export class FundTransaction {
   @Prop({ required: true, enum: ['WEBSITE', 'FOXAI'], default: 'WEBSITE' }) actorSource: FundTransactionActorSource;
   @Prop({ trim: true, maxlength: 32 }) externalActorId?: string;
   @Prop({ type: Types.ObjectId, ref: 'FundPayment' }) sourcePaymentId?: Types.ObjectId;
+  @Prop({ default: 0, min: 0 }) revision?: number;
+  @Prop({ type: Date }) deletedAt?: Date;
+  @Prop({ type: [Object], default: undefined, select: false }) history?: TransactionChange[];
 }
 export const FundTransactionSchema = SchemaFactory.createForClass(FundTransaction);
 FundTransactionSchema.index({ sourcePaymentId: 1 }, { unique: true, sparse: true });

@@ -1,8 +1,8 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { CreateFundDto, CreateRoundDto, CreateTransactionDto, UpdatePaymentDto } from './funds.dto';
+import { CreateFundDto, CreateRoundDto, CreateTransactionDto, DeleteTransactionDto, UpdatePaymentDto, UpdateTransactionDto } from './funds.dto';
 import { FundsService } from './funds.service';
 
 @UseGuards(JwtAuthGuard)
@@ -36,6 +36,28 @@ export class FundsController {
 
   @Post('funds/:fundId/transactions') createTransaction(@Param('fundId') fundId: string, @Body() body: CreateTransactionDto, @CurrentUser() user: any) {
     return this.service.createTransaction(fundId, body, user);
+  }
+
+  @Get('funds/:fundId/transactions/history') transactionHistory(
+    @Param('fundId') fundId: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @CurrentUser() user: any,
+  ) {
+    return this.service.listTransactionHistory(fundId, user, page);
+  }
+
+  @Patch('funds/:fundId/transactions/:transactionId') updateTransaction(
+    @Param('fundId') fundId: string, @Param('transactionId') transactionId: string,
+    @Body() body: UpdateTransactionDto, @CurrentUser() user: any,
+  ) {
+    return this.service.updateTransaction(fundId, transactionId, body, user);
+  }
+
+  @Delete('funds/:fundId/transactions/:transactionId') deleteTransaction(
+    @Param('fundId') fundId: string, @Param('transactionId') transactionId: string,
+    @Body() body: DeleteTransactionDto, @CurrentUser() user: any,
+  ) {
+    return this.service.deleteTransaction(fundId, transactionId, body.revision, user);
   }
 
   @Get('funds/:fundId/rounds') rounds(@Param('fundId') fundId: string, @CurrentUser() user: any): Promise<any[]> {
